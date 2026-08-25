@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>九层台地 · 星屿箱庭</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <canvas id="scene"></canvas>
+
+  <!-- 加载屏 -->
+  <div id="loading">
+    <div class="load-inner">
+      <div class="load-title">九层台地 · 星屿箱庭</div>
+      <div class="load-sub">NINE-TIERED TERRACE · STAR ISLAND</div>
+      <div class="load-track"><div id="loadbar"></div></div>
+      <div id="loadtext">正在装载世界…</div>
+    </div>
+  </div>
+
+  <!-- 左上：标题 + 操作提示 + 快捷键 -->
+  <div class="hud tl">
+    <div id="titlecard">
+      <h1>九层台地 · 星屿箱庭</h1>
+      <p>拖拽旋转 · 滚轮缩放 · 右键平移 · 双击聚焦</p>
+      <div class="hint">
+        <p>空格 暂停 · 1 黎明 2 正午 3 黄昏 4 深夜 · R 环绕 · H 隐藏界面 · M 静音</p>
+      </div>
+      <div id="fps"></div>
+    </div>
+  </div>
+
+  <!-- 右上：状态卡（时间/时段/FPS + 环绕 + 声音 + 渲染） -->
+  <div class="hud tr">
+    <div id="panel">
+      <section id="status">
+        <h2>小镇时钟</h2>
+        <div id="timelabel"></div>
+        <label class="slab">时刻拖动</label>
+        <input id="time" type="range" min="0" max="24" step="0.05">
+        <div class="row wrap">
+          <button id="btn-auto" class="on">自动</button>
+          <button id="btn-spin">环绕</button>
+          <button id="btn-dyn">动态</button>
+        </div>
+      </section>
+      <section id="audio">
+        <h2>声音</h2>
+        <label class="slab">音乐 <span id="musiclabel">1.00</span></label>
+        <input id="musicvol" type="range" min="0" max="1" step="0.01" value="1">
+        <label class="slab">环境 <span id="amblabel">0.85</span></label>
+        <input id="ambvol" type="range" min="0" max="1" step="0.01" value="0.85">
+        <div class="row"><button id="btn-mute">静音</button></div>
+      </section>
+      <section id="render">
+        <h2>渲染</h2>
+        <div class="row wrap">
+          <button data-quality="low">低</button>
+          <button data-quality="mid">中</button>
+          <button data-quality="high" class="on">高</button>
+          <button id="btn-shadow">阴影</button>
+          <button id="btn-fog">雾</button>
+          <button id="btn-shot">截图</button>
+        </div>
+      </section>
+    </div>
+    <button id="btn-collapse">›</button>
+  </div>
+
+  <!-- 底部中央：主控（播放/暂停 + 时刻跳转 + 流速 + 阴影） -->
+  <div class="hud bc">
+    <div id="console">
+      <div class="row center">
+        <button id="btn-play">⏸</button>
+        <button data-hour="5.0">黎明</button>
+        <button data-hour="12.0">正午</button>
+        <button data-hour="18.0">黄昏</button>
+        <button data-hour="23.0">深夜</button>
+      </div>
+      <div class="row center">
+        <label class="slab">流速
+          <select id="speed">
+            <option value="0">暂停</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+            <option value="5">5×</option>
+            <option value="20">20×</option>
+          </select>
+        </label>
+        <label class="slab">阴影
+          <select id="shadow-q">
+            <option value="high">高</option>
+            <option value="mid" selected>中</option>
+            <option value="low">低</option>
+            <option value="off">关闭</option>
+          </select>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右下：机位切换 + 导览折叠卡 + 碎片计数器 -->
+  <div class="hud br">
+    <div id="views">
+      <div class="row wrap">
+        <button data-view="overview" class="on">全景</button>
+        <button data-view="harbour">港口</button>
+        <button data-view="square">广场</button>
+        <button data-view="station">车站</button>
+        <button data-view="hill">山顶</button>
+        <button data-view="fair">游乐场</button>
+        <button data-view="lighthouse">灯塔</button>
+        <button data-view="windmill">风车</button>
+      </div>
+      <div id="shard-count" title="星光碎片">0 / 5</div>
+    </div>
+    <details id="guide">
+      <summary>📜 小镇导览 · 找找这些细节 ▾</summary>
+      <ul>
+        <li>🏘️ 九层台地 · 海港到山顶</li>
+        <li>🌊 三级跌水 · 山泉到磨坊潭</li>
+        <li>🚂 蒸汽火车 · 绕岛穿山</li>
+        <li>🕐 四面钟楼 · 整点敲响</li>
+        <li>🎡 摩天轮 · 吊舱保持水平</li>
+        <li>🏮 隐藏漂流瓶 · 沙滩寻宝</li>
+        <li>⭐ 星光碎片 ×5 · 集齐点亮天文台</li>
+      </ul>
+    </details>
+  </div>
+
+  <!-- 收集反馈 -->
+  <div id="toast"></div>
+  <div id="flash"></div>
+
+  <!-- 模块脚本（依赖 DAG：core → geo → controls → world → audio → app） -->
+  <script src="js/vendor/three.min.js"></script>
+  <script src="js/core/core.js"></script>
+  <script src="js/core/geo.js"></script>
+  <script src="js/core/controls.js"></script>
+  <script src="js/world/sky.js"></script>
+  <script src="js/world/terraces.js"></script>
+  <script src="js/world/island.js"></script>
+  <script src="js/world/roads.js"></script>
+  <script src="js/world/layout.js"></script>
+  <script src="js/world/water.js"></script>
+  <script src="js/world/nature.js"></script>
+  <script src="js/world/props.js"></script>
+  <script src="js/world/buildings_home.js"></script>
+  <script src="js/world/buildings_civic.js"></script>
+  <script src="js/world/train.js"></script>
+  <script src="js/world/dynamics.js"></script>
+  <script src="js/world/npc.js"></script>
+  <script src="js/world/fx.js"></script>
+  <script src="js/world/interact.js"></script>
+  <script src="js/world/collect.js"></script>
+  <script src="js/world/weather.js"></script>
+  <script src="js/world/season.js"></script>
+  <script src="js/audio/bus.js"></script>
+  <script src="js/audio/env.js"></script>
+  <script src="js/audio/music.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
