@@ -1,0 +1,16 @@
+# 不提交的目录（按用户要求排除）
+tower-defense/
+audio-test/
+.pptbuild/
+
+# 环境/依赖
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.env
+
+# 系统/编辑器
+Thumbs.db
+.DS_Store
+*.log
